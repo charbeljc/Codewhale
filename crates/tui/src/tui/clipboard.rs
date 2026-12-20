@@ -613,11 +613,12 @@ impl ClipboardHandler {
     pub(crate) fn uses_primary_selection(&self) -> bool {
         #[cfg(test)]
         {
-            self.primary_enabled
+            self.primary_enabled && self.terminal_context.permits_native_read()
         }
         #[cfg(not(test))]
         {
             cfg!(all(target_os = "linux", not(target_env = "ohos")))
+                && self.terminal_context.permits_native_read()
         }
     }
 
@@ -1569,6 +1570,7 @@ mod tests {
         assert_eq!(clipboard.read_primary_text().as_deref(), Some("selected"));
         let mut remote = ClipboardHandler::for_test(true, false);
         remote.enable_primary_for_test();
+        assert!(!remote.uses_primary_selection());
         assert!(remote.write_primary_text("private").is_err());
         assert!(remote.read_primary_text().is_none());
         assert!(remote.last_written_text().is_none());
